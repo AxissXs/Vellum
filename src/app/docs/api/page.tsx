@@ -4,8 +4,7 @@ export default function ApiDocsPage() {
       <div className="max-w-4xl mx-auto px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Vellum API Reference</h1>
         <p className="text-text-dim mb-8">
-          Complete reference for the Vellum REST API. All endpoints support session cookie authentication.
-          Endpoints marked with [Token] also support Bearer token authentication.
+          Selected reference for common Vellum REST API integrations. Protected routes shown here accept a session cookie; [Token] marks routes that also accept Bearer tokens. This page and the machine-readable spec are not an exhaustive inventory of every application route.
         </p>
 
         <div className="space-y-8">
@@ -20,32 +19,35 @@ export default function ApiDocsPage() {
                 <h3 className="font-medium text-text-primary">Bearer Token [Token]</h3>
                 <p className="text-sm text-text-dim">Create a token in Settings → API Tokens. Include it in the <code className="bg-overlay-10 px-1 rounded">Authorization</code> header:</p>
                 <pre className="bg-surface-strong/50 border border-border-subtle rounded p-3 mt-2 text-sm font-mono text-text-muted">
-{`Authorization: Bearer vellum_a1b2c3d4e5f67890abcd`}
+{`Authorization: Bearer vellum_a1b2c3d4e5f67890`}
                 </pre>
-                <p className="text-sm text-text-dim mt-2">Tokens inherit your account permissions. They can be revoked at any time from Settings.</p>
+                <p className="text-sm text-text-dim mt-2">A token authenticates as its creator; tokens do not have per-token permission scopes. Resource access is still route-specific. Revoke a token at any time from Settings.</p>
               </div>
             </div>
+            <p className="text-sm text-text-dim mt-3">Bearer authentication is endpoint-specific: task list/create/update/delete, comment list/create, and all `/api/agent/*` endpoints accept tokens. Core `/api/projects*` and `/api/milestones/*` routes, `/api/tasks/search`, `/api/projects/search`, comment update/delete, and `/api/tokens*` currently require a session cookie.</p>
+            <p className="text-sm text-text-dim mt-2">Authentication and project visibility are separate checks; per-resource access checks vary by route. Use task and project IDs returned to your authenticated account and do not assume a session or token grants access to every ID.</p>
+            <p className="text-sm text-text-dim mt-2">Known visibility limitations remain: list/search filters currently include removed team memberships, and task list/search routes do not exclude tasks in soft-deleted projects. Some ID-based task/comment actions also do not check parent-project access consistently. Do not treat a returned ID as authorization for every action.</p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold mb-3 text-text-primary">Tasks</h2>
             <div className="space-y-3">
               <Endpoint method="GET" path="/api/tasks" description="List tasks (visibility-filtered). Query: projectId, status, assigneeId" token />
-              <Endpoint method="GET" path="/api/tasks/search?q=..." description="Search tasks by title/description (visibility-filtered). Query: q (min 2 chars), projectId, status, limit" token />
+              <Endpoint method="GET" path="/api/tasks/search?q=..." description="Search tasks by title/description (visibility-filtered; session cookie only). Query: q (min 2 chars), projectId, status, limit" />
               <Endpoint method="POST" path="/api/tasks" description="Create a task in a project you have access to. Body: title (required), projectId (required), description, priority, status, assigneeId, dueDate" token />
-              <Endpoint method="PATCH" path="/api/tasks/:id" description="Update a task. Body: title, description, status, priority, assigneeId, dueDate" token />
+              <Endpoint method="PATCH" path="/api/tasks/:id" description="Update a task. Body: title, description, status, priority, assigneeId, dueDate, position" token />
               <Endpoint method="DELETE" path="/api/tasks/:id" description="Soft-delete a task" token />
             </div>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold mb-3 text-text-primary">Agent Endpoints</h2>
-            <p className="text-sm text-text-dim mb-3">Optimized for programmatic/agent use. Bearer token auth required.</p>
+            <p className="text-sm text-text-dim mb-3">Optimized for programmatic/agent use. Bearer tokens are recommended; these handlers also accept a session cookie.</p>
             <div className="space-y-3">
               <Endpoint method="GET" path="/api/agent/tasks" description="List tasks with project info (visibility-filtered). Query: projectId, status, assigneeId" token />
               <Endpoint method="GET" path="/api/agent/tasks/search?q=..." description="Search tasks by title/description (visibility-filtered). Query: q (min 2 chars), projectId, status, limit" token />
               <Endpoint method="POST" path="/api/agent/tasks" description="Create a task in a project you have access to. Body: title (required), projectId (required), description, priority, status, assigneeId, dueDate" token />
-              <Endpoint method="PATCH" path="/api/agent/tasks/:id" description="Update a task. Body: title, description, status, priority, assigneeId, dueDate" token />
+              <Endpoint method="PATCH" path="/api/agent/tasks/:id" description="Update a task. Body: title, description, status, priority, assigneeId, dueDate, position" token />
               <Endpoint method="DELETE" path="/api/agent/tasks/:id" description="Soft-delete a task" token />
               <Endpoint method="POST" path="/api/agent/tasks/:id/claim" description="Claim a task (assign to self + set in_progress)" token />
               <Endpoint method="POST" path="/api/agent/tasks/:id/status" description="Update task status. Body: status (required)" token />
@@ -67,21 +69,26 @@ export default function ApiDocsPage() {
           <section>
             <h2 className="text-xl font-semibold mb-3 text-text-primary">Projects</h2>
             <div className="space-y-3">
-              <Endpoint method="GET" path="/api/projects" description="List projects (visibility-filtered). Query: archived" token />
-              <Endpoint method="GET" path="/api/projects/search?q=..." description="Search projects by name/description (visibility-filtered). Query: q (min 2 chars), limit" token />
-              <Endpoint method="POST" path="/api/projects" description="Create a project. Body: name (required), description, color, icon, visibility, teamIds" token />
-              <Endpoint method="PATCH" path="/api/projects/:id" description="Update a project. Body: name, description, color, icon, visibility, teamIds, archived, status, health, goal" token />
-              <Endpoint method="DELETE" path="/api/projects/:id" description="Soft-delete a project" token />
-              <Endpoint method="GET" path="/api/projects/:id/milestones" description="List milestones for a project" token />
-              <Endpoint method="POST" path="/api/projects/:id/milestones" description="Create a milestone. Body: title (required), description, status, dueDate, ownerId" token />
+              <Endpoint method="GET" path="/api/projects" description="List projects (visibility-filtered; session cookie only). Query: archived" />
+              <Endpoint method="GET" path="/api/projects/search?q=..." description="Search projects by name/description (visibility-filtered; session cookie only). Query: q (min 2 chars), limit" />
+              <Endpoint method="POST" path="/api/projects" description="Create a project (session cookie only). Body: name (required), description, color, icon, visibility, teamIds" />
+              <Endpoint method="GET" path="/api/projects/:id" description="Get a project by ID (visibility-filtered; session cookie only)" />
+              <Endpoint method="PATCH" path="/api/projects/:id" description="Update a project (session cookie only). Body: name, description, color, icon, visibility, teamIds, archived, status, health, goal, keyResults, risks, startDate, targetDate" />
+              <Endpoint method="DELETE" path="/api/projects/:id" description="Soft-delete a project (session cookie only)" />
+              <Endpoint method="GET" path="/api/projects/:id/milestones" description="List milestones for a project (session cookie only)" />
+              <Endpoint method="POST" path="/api/projects/:id/milestones" description="Create a milestone (session cookie only). Body: title (required), description, status, dueDate, ownerId" />
+              <Endpoint method="PATCH" path="/api/milestones/:id" description="Update a milestone (session cookie only)" />
+              <Endpoint method="DELETE" path="/api/milestones/:id" description="Soft-delete a milestone (session cookie only)" />
             </div>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold mb-3 text-text-primary">Comments</h2>
             <div className="space-y-3">
-              <Endpoint method="GET" path="/api/comments?taskId=:id" description="List comments for a task" />
-              <Endpoint method="POST" path="/api/comments" description="Add a comment. Body: content, taskId, parentId (optional)" />
+              <Endpoint method="GET" path="/api/comments?taskId=:id" description="List comments for a task" token />
+              <Endpoint method="POST" path="/api/comments" description="Add a comment. Body: content, taskId, parentId (optional)" token />
+              <Endpoint method="PATCH" path="/api/comments/:id" description="Edit a comment (author only; session cookie only)" />
+              <Endpoint method="DELETE" path="/api/comments/:id" description="Soft-delete a comment (author only; session cookie only)" />
             </div>
           </section>
 
@@ -89,10 +96,10 @@ export default function ApiDocsPage() {
             <h2 className="text-xl font-semibold mb-3 text-text-primary">Machine-Readable Specs</h2>
             <div className="bg-surface-card/50 border border-border-subtle rounded-lg p-4 space-y-2">
               <p className="text-sm text-text-dim">
-                <code className="bg-overlay-10 px-1 rounded">GET /api/docs</code> — OpenAPI 3.0 JSON spec
+                <code className="bg-overlay-10 px-1 rounded">GET /api/docs</code> — OpenAPI 3.0.3 JSON subset; authentication is listed per operation
               </p>
               <p className="text-sm text-text-dim">
-                <code className="bg-overlay-10 px-1 rounded">GET /api/docs/postman</code> — Postman Collection v2.1 JSON
+                <code className="bg-overlay-10 px-1 rounded">GET /api/docs/postman</code> — Postman Collection v2.1.0 sample; task/agent requests use Bearer auth and token management uses a session cookie
               </p>
             </div>
           </section>

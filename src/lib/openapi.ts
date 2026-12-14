@@ -3,7 +3,7 @@ export function generateOpenAPISpec() {
     openapi: "3.0.3",
     info: {
       title: "Vellum API",
-      description: "API for Vellum project management. Supports session cookie and Bearer token authentication.",
+      description: "Selected Vellum API operations, not a complete route inventory. Protected endpoints accept session cookies and/or Bearer tokens as indicated on each operation.",
       version: "1.0.0",
     },
     servers: [
@@ -46,12 +46,26 @@ export function generateOpenAPISpec() {
         },
         Project: {
           type: "object",
+          description: "Project fields returned by selected endpoints; some endpoints return only a subset.",
           properties: {
             id: { type: "string", format: "uuid" },
             name: { type: "string" },
             description: { type: "string", nullable: true },
+            color: { type: "string", nullable: true },
+            icon: { type: "string", nullable: true },
             status: { type: "string" },
-            taskCount: { type: "integer" },
+            health: { type: "string" },
+            visibility: { type: "string", enum: ["company", "team", "private"] },
+            goal: { type: "string", nullable: true },
+            keyResults: { type: "string", nullable: true },
+            risks: { type: "string", nullable: true },
+            startDate: { type: "string", format: "date-time", nullable: true },
+            targetDate: { type: "string", format: "date-time", nullable: true },
+            ownerId: { type: "string", format: "uuid" },
+            archived: { type: "boolean" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+            taskCount: { type: "integer", description: "Included by the agent project-list endpoint." },
           },
         },
         Comment: {
@@ -152,6 +166,7 @@ export function generateOpenAPISpec() {
                     priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
                     assigneeId: { type: "string", format: "uuid" },
                     dueDate: { type: "string", format: "date-time" },
+                    position: { type: "string" },
                   },
                 },
               },
@@ -175,7 +190,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "List tasks (agent-optimized)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [
             { name: "projectId", in: "query", schema: { type: "string", format: "uuid" } },
             { name: "status", in: "query", schema: { type: "string", enum: ["backlog", "todo", "in_progress", "review", "done"] } },
@@ -191,7 +206,7 @@ export function generateOpenAPISpec() {
         post: {
           summary: "Create a task (agent)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           requestBody: {
             required: true,
             content: {
@@ -221,7 +236,7 @@ export function generateOpenAPISpec() {
         patch: {
           summary: "Update a task (agent)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           requestBody: {
             content: {
@@ -248,7 +263,7 @@ export function generateOpenAPISpec() {
         delete: {
           summary: "Delete a task (agent, soft delete)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: {
             "200": { description: "Task deleted" },
@@ -259,7 +274,7 @@ export function generateOpenAPISpec() {
         post: {
           summary: "Claim a task (assign to self + in_progress)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: {
             "200": { description: "Task claimed", content: { "application/json": { schema: { type: "object", properties: { task: { $ref: "#/components/schemas/Task" } } } } } },
@@ -270,7 +285,7 @@ export function generateOpenAPISpec() {
         post: {
           summary: "Update task status",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           requestBody: {
             required: true,
@@ -295,7 +310,7 @@ export function generateOpenAPISpec() {
         post: {
           summary: "Add a comment to a task",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           requestBody: {
             required: true,
@@ -320,7 +335,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "List accessible projects",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           responses: {
             "200": {
               description: "List of projects",
@@ -333,7 +348,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "Search tasks by title or description",
           tags: ["Tasks"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           parameters: [
             { name: "q", in: "query", required: true, schema: { type: "string", minLength: 2 }, description: "Search term (min 2 chars)" },
             { name: "projectId", in: "query", schema: { type: "string", format: "uuid" } },
@@ -352,7 +367,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "List projects",
           tags: ["Projects"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           parameters: [
             { name: "archived", in: "query", schema: { type: "string", enum: ["true", "false"] } },
           ],
@@ -366,7 +381,7 @@ export function generateOpenAPISpec() {
         post: {
           summary: "Create a project",
           tags: ["Projects"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           requestBody: {
             required: true,
             content: {
@@ -395,7 +410,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "Search projects by name or description",
           tags: ["Projects"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           parameters: [
             { name: "q", in: "query", required: true, schema: { type: "string", minLength: 2 }, description: "Search term (min 2 chars)" },
             { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50, default: 20 } },
@@ -412,7 +427,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "Get a project by ID",
           tags: ["Projects"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: {
             "200": { description: "Project details", content: { "application/json": { schema: { type: "object", properties: { project: { $ref: "#/components/schemas/Project" } } } } } },
@@ -421,7 +436,7 @@ export function generateOpenAPISpec() {
         patch: {
           summary: "Update a project",
           tags: ["Projects"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           requestBody: {
             content: {
@@ -438,7 +453,11 @@ export function generateOpenAPISpec() {
                     archived: { type: "boolean" },
                     status: { type: "string" },
                     health: { type: "string" },
-                    goal: { type: "string" },
+                    goal: { type: "string", nullable: true },
+                    keyResults: { type: "string", nullable: true },
+                    risks: { type: "string", nullable: true },
+                    startDate: { type: "string", format: "date-time", nullable: true },
+                    targetDate: { type: "string", format: "date-time", nullable: true },
                   },
                 },
               },
@@ -451,7 +470,7 @@ export function generateOpenAPISpec() {
         delete: {
           summary: "Delete a project (soft delete)",
           tags: ["Projects"],
-          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+          security: [{ cookieAuth: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: {
             "200": { description: "Project deleted" },
@@ -462,7 +481,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "Search tasks (agent-optimized)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [
             { name: "q", in: "query", required: true, schema: { type: "string", minLength: 2 }, description: "Search term (min 2 chars)" },
             { name: "projectId", in: "query", schema: { type: "string", format: "uuid" } },
@@ -481,7 +500,7 @@ export function generateOpenAPISpec() {
         get: {
           summary: "Search projects (agent-optimized)",
           tags: ["Agent"],
-          security: [{ bearerAuth: [] }],
+          security: [{ cookieAuth: [] }, { bearerAuth: [] }],
           parameters: [
             { name: "q", in: "query", required: true, schema: { type: "string", minLength: 2 }, description: "Search term (min 2 chars)" },
             { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50, default: 20 } },

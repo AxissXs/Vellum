@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
 
   let conditions = [
     isNull(tasks.deletedAt),
+    isNull(projects.deletedAt),
     buildProjectVisibilityCondition(user.id, teamVisibleIds),
   ];
   if (projectId) conditions.push(eq(tasks.projectId, projectId));

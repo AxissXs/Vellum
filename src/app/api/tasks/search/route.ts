@@ -21,6 +21,7 @@ export const GET = withAuth(async (req, user) => {
 
   const conditions = [
     isNull(tasks.deletedAt),
+    isNull(projects.deletedAt),
     buildProjectVisibilityCondition(user.id, teamVisibleIds),
     or(ilike(tasks.title, pattern), ilike(tasks.description, pattern)),
   ];

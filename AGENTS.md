@@ -5,33 +5,22 @@ High-signal notes you are likely to miss. For routine facts (file lists, schema,
 ## Quick Context
 
 - Next.js 16 (App Router, React 19, Turbopack) + TypeScript 5.9 + Tailwind CSS 4.1
-- PostgreSQL (Neon) with Drizzle ORM 0.45.2
-- **Package manager: `bun`** (lockfile `bun.lock`)
-- **Default branch: `master`** (not `main`)
-- **No test framework is configured yet** — do not run tests
-- **No CI / pre-commit hooks** — `lint` → `typecheck` → `build` are the only gates before push
+- PostgreSQL via the standard `pg` driver and Drizzle ORM 0.45.2 (Neon is a deployment option, not a code requirement)
+- **Package manager: `bun`** (`bun.lock` is the primary lockfile)
+- **Default/base branch in this checkout: `master`**
+- **MCP tests only** — `bun run test:mcp` uses Node's built-in test runner; there is not yet an application-wide API/database/UI test suite
+- **No checked-in CI or pre-commit workflow** — run `lint`, `typecheck`, `test:mcp`, and `build` locally
 
 ## Workflow
 
 ### Before Any Work
 
-1. `git checkout dev && git pull origin dev`
-2. Read `TODO.md` for available tasks (completed tasks are in `DONE.md`)
-3. **Check for overlaps** — scan `TODO.md`, `DONE.md`, and the codebase before picking a task, in case it's already partially/fully addressed. (Same check applies when you finish a task — see [Documentation Update Rule](#documentation-update-rule).)
-4. Create a feature branch from `dev` (never work directly on `dev` or `master`)
-5. Before merging into `dev`, **bump the version** in `package.json` following semver:
-   - `feat/` branches → bump **minor** (e.g. `1.2.0` → `1.3.0`)
-   - `fix/`, `hotfix/` branches → bump **patch** (e.g. `1.2.3` → `1.2.4`)
-   - Breaking changes → bump **major** (e.g. `1.2.0` → `2.0.0`)
-   - `chore/`, `refactor/`, `docs/` → no bump needed (unless they contain notable changes)
-   - Commit the version bump: `chore(release): bump version to X.Y.Z`
-6. Merge your feature branch into `dev` (`git checkout dev && git merge <branch>`)
+1. Read `TODO.md` for open work and `DONE.md` for shipped features.
+2. **Check for overlaps** — scan the roadmap and relevant code before starting; work may already be partly or fully implemented.
+3. Use the branch supplied by the coding environment. In managed sessions, do not switch, rename, or create branches. For ordinary local contributions, create a topic branch from the repository's current default branch (`master` in this checkout) and submit a pull request back to that branch unless maintainers specify otherwise.
+4. Bump `package.json` and add a versioned `CHANGELOG.md` entry only for a release or when a maintainer requests a version bump. Ordinary feature and documentation changes do not require a version bump.
 
-**Rules:**
-
-- **Never push directly to `master`**, and **never merge feature branches into `master`** — all work goes through feature branches merged into `dev`
-- Branch prefixes: `feat/`, `fix/`, `chore/`, `refactor/`, `hotfix/`
-- **Obey the docs** — if a request violates project conventions or this document, refuse and warn the user. Only proceed if they explicitly append `[IKNOWITSABADIDEA]`.
+Follow the user's requested scope and project conventions. If a request appears to conflict with security, data safety, or the repository workflow, explain the concern and ask before taking a risky action.
 
 ### Before Committing
 
@@ -40,6 +29,7 @@ Run in this order (they catch different issues):
 ```bash
 bun run lint       # flat ESLint config at eslint.config.mjs (no .eslintrc)
 bun run typecheck  # tsc --noEmit, strict enabled
+bun run test:mcp   # focused in-memory MCP server/client tests
 bun run build      # production build / Turbopack smoke test
 ```
 
@@ -48,42 +38,37 @@ Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `db`
 
 ## Database
 
-### Env
+### Environment
 
-Required in `.env` (copy from `.env.example`):
+Copy `.env.example` to `.env` and set:
 
-- `DATABASE_URL` — **pooled** connection (Neon: `-pooler` suffix) → used by app runtime
-- `DIRECT_DATABASE_URL` — **direct** connection (Neon: no `-pooler`) → used by Drizzle Kit / migrations
+- `DATABASE_URL` — PostgreSQL connection used by the app runtime. A pooled URL is recommended when the provider offers one; Neon is supported but not required.
+- `DIRECT_DATABASE_URL` — optional direct connection for Drizzle Kit migrations. `drizzle.config.ts` falls back to `DATABASE_URL` when it is absent.
 
 ### Commands
 
 ```bash
-bun run db:generate   # Generate migrations from src/db/schema.ts
-bun run db:migrate    # Apply migrations — CI-only, see below. Never run on a feature branch.
-bun run db:push       # Push schema directly (no migration files) — for local/Docker DBs
+bun run db:generate   # Generate migration SQL/metadata from src/db/schema.ts
+bun run db:migrate    # Apply committed migrations to the configured database
+bun run db:push       # Push schema directly without migration files (local development only)
 bun run db:studio     # Drizzle Studio
-bun run db:seed       # Full demo data (manual, one-off)
+bun run db:seed       # Destructive full demo seed; disposable database only
 ```
 
-All `db:*` scripts load `.env` via `dotenv-cli`.
+`drizzle.config.ts` loads `.env` with `dotenv`; scripts run through Bun also use Bun's `.env` loading. These commands do not use a `dotenv-cli` wrapper.
 
 ### Changing Schema
 
-1. Edit `src/db/schema.ts`
-2. `bun run db:generate` → writes SQL, snapshots, and journal to `drizzle/`. This only creates local files — safe to commit.
-3. Commit both `src/db/schema.ts` and `drizzle/*`
-4. **Do not run `bun run db:migrate` locally.** It applies pending migrations directly to the shared database, which:
-   - pollutes it with half-baked schema changes from unmerged branches
-   - causes `drizzle/meta/_journal.json` and snapshot churn → merge conflicts across branches
-   - makes it unclear which migrations are production-ready vs. experimental
+1. Edit `src/db/schema.ts`.
+2. Run `bun run db:generate`; review the generated SQL, snapshot, and journal updates under `drizzle/`.
+3. Commit the schema and generated migration/metadata together.
+4. Run `bun run db:migrate` only against a database you intend to update. Never point an experimental branch at a shared or production database without explicit approval. This repository currently has **no checked-in migration CI workflow**. For a local database, either test the generated migration with `db:migrate` configured to that database or use `db:push` for a schema-only test.
 
-   Migration application is automated by GitHub Actions on `master` (`.github/workflows/apply-migrations.yml`, requires `DIRECT_DATABASE_URL` as a repo secret). To test migrations against a **local** database (e.g. Docker Postgres), use `db:push` instead — it's schema-only and doesn't touch the journal.
+### Setup & Seeding
 
-### Setup & Seeding Quirks
-
-- **First-time setup** is via the `/setup` page in the browser, not a CLI seed. It creates the initial superadmin + first team, and only works when the `users` table is empty.
-- `bootstrap.ts` auto-seeds minimal demo data on the **first API call** (`ensureDemoData()`). Don't rely on this for full testing data.
-- `seed.ts` is the full demo dataset (8 users, 4 teams, 30+ tasks). Run manually with `bun run db:seed`.
+- The browser `/setup` flow creates the initial superadmin, first team, and “Getting Started” project. It only works while the `users` table is empty.
+- `ensureDemoData()` is called by the login route in **development only**. It seeds default feature flags and a small demo dataset if the database has no users; it is not a production bootstrap and is not invoked on every API request.
+- `src/db/seed.ts` contains the full demo dataset. `bun run db:seed` deletes all existing users, teams, projects, tasks, comments, team memberships, and activity logs before inserting data; use it only on a disposable database.
 
 ## Auth
 
@@ -118,6 +103,8 @@ export const GET = withRole(["superadmin"])(async (req, user) => {
   return NextResponse.json({ secret: 42 });
 });
 ```
+
+**Bearer-token caveat:** these wrappers currently call `getSession()` without the request, so they authenticate browser cookies only. For an endpoint that should accept API tokens, use `getSession(req)` or `getSessionWithAuthMethod(req)` directly and verify the endpoint's documented behavior. Token support is endpoint-specific, not global.
 
 **Future permission-manager migration** (TODO/role-permission-manager.md):  
 When `requirePermission()` lands, add `withPermission(permission)` that composes on top of `withAuth`. Existing `withAuth`/`withRole` calls stay untouched — migrate gradually.
@@ -165,7 +152,10 @@ All UI surfaces, text, borders, and overlays must use semantic tokens so they re
 | Token | Light | Dark | Use for |
 |-------|-------|------|---------|
 | `bg-surface-page` | `#ffffff` | `#020617` | Page / shell background |
-| `bg-surface-card` | `#0f172a` | `#0f172a` | Actually this stays same — use `bg-surface-page` for light bg |
+| `bg-surface-card` | `#f8fafc` | `#0f172a` | Cards, panels, modals |
+| `bg-surface-elevated` | `#ffffff` | `#1e293b` | Popovers and elevated surfaces |
+| `bg-surface-base` | `#f1f5f9` | `#1e293b` | Inputs and inset surfaces |
+| `bg-surface-strong` | `#e2e8f0` | `#334155` | Stronger surfaces and headers |
 | `text-text-primary` | `#0f172a` | `#ffffff` | Headings, primary text |
 | `text-text-secondary` | `#334155` | `#e2e8f0` | Body text |
 | `text-text-muted` | `#64748b` | `#94a3b8` | Labels, descriptions |
@@ -198,21 +188,19 @@ All UI surfaces, text, borders, and overlays must use semantic tokens so they re
 **Special cases:**
 - **Modal backdrops** (`bg-black/50`, `bg-black/60`, `bg-black/70`) stay black in both themes for visual hierarchy.
 - **Brand colors** (`brand-50` through `brand-900`) are static and don't change per theme.
-- **`prose` content**: Use `className="prose dark:prore-invert"` so markdown renders correctly in both themes.
+- **`prose` content**: Use `prose dark:prose-invert` so markdown renders correctly in both themes.
 - **Native controls** (`<select>`, scrollbars) auto-respect `color-scheme` set on `:root` and `.dark`.
 - **Toaster** from Sonner follows `resolvedTheme` automatically via `ThemeAwareToaster`.
 
-### Inverting the Slate Scale
+### Slate Colors
 
-Existing `bg-slate-950`, `text-slate-400`, etc. still work because the slate color scale is inverted: in light mode `slate-950` renders as `#020617` (dark) and in dark mode it stays the same. This means existing components that used `bg-slate-950` for dark backgrounds will get light backgrounds in light mode, and vice versa.
-
-When writing new components, prefer **semantic tokens** over raw slate colors — they express intent (`surface-page`, `text-primary`) rather than a specific shade.
+The custom `--slate-*` variables have the same values in light and dark mode; they do **not** invert. A class such as `bg-slate-950` therefore stays dark in both themes. For new theme-sensitive surfaces and text, prefer semantic tokens so the colors adapt to the selected theme.
 
 ## Required Conventions
 
 ### Activity Logging
 
-All mutating API routes must write to `activity_logs` after the operation succeeds:
+New or modified API routes that change entities must write to `activity_logs` after the operation succeeds. Existing route coverage is not yet uniform; see the audit-coverage item in `TODO.md`.
 
 ```ts
 import { getClientIP } from "@/lib/audit";
@@ -273,13 +261,13 @@ Superadmin can impersonate any non-superadmin user via the Impersonation feature
 
 ### Feature Flags
 
-Once the feature flags system ships, every **optional** feature must be gated by a flag. Core features (auth, sessions, basic CRUD) are NEVER toggleable.
+The database-backed feature-flag system is implemented. Every new **optional** feature must declare and check a flag; core features (auth, sessions, and basic CRUD) are never toggleable.
 
-- New optional features must declare a flag key in `TODO/feature-flags.md` seed defaults before implementation
-- Check the flag with `isFeatureEnabled("category.featureName")` before executing optional logic
-- When a feature is disabled, skip ALL related logic — no partial execution, no DB writes, no UI elements
-- Graceful toggle: enabling a feature mid-flight must not crash; disabling must not leave stale UI/data
-- Document the flag in the task's `TODO/*.md` file with a Phase-2 migration sub-task
+- Add new defaults through the feature-flag seed data in `src/db/bootstrap.ts` and document the key in the relevant task plan.
+- Check the flag with `isFeatureEnabled("category.featureName")` before executing optional logic.
+- When disabled, skip the feature's optional side effects and UI; do not partially write feature-specific data.
+- Verify behavior when a flag is disabled and when it is re-enabled. The in-memory flag cache is refreshed by the superadmin update endpoint.
+- See `TODO/feature-flags.md` for the archived implementation plan and `DONE.md` for shipped phases.
 
 Example:
 ```ts
@@ -292,17 +280,7 @@ if (await isFeatureEnabled("tracking.lastSeen")) {
 
 ### Caching
 
-When building integrations that perform repeated DB reads (user profiles, feature flags, task lists), use the cache layer (`src/lib/cache.ts`) once it exists:
-
-```ts
-import { cache } from "@/lib/cache";
-
-const user = await cache.wrap(`user:${userId}`, () => getUser(userId), 120);
-```
-
-- Always invalidate cache keys after mutating the underlying data
-- Use `cache.invalidateTag("tagName")` for bulk invalidation when multiple keys are affected
-- When Redis is unavailable, cache operates in pass-through mode — app continues without error
+There is no shared cache layer yet. Caching is tracked in [TODO/caching.md](TODO/caching.md); do not import the proposed `src/lib/cache.ts` API until it is implemented. The feature-flag lookup has its own 60-second in-memory cache in `src/lib/feature-flags.ts`.
 
 ## Documentation Update Rule
 
@@ -318,50 +296,30 @@ const user = await cache.wrap(`user:${userId}`, () => getUser(userId), 120);
 ## Deploy (Vercel)
 
 ```bash
-bun run vercel:build    # db:generate + next build (does NOT run migrations)
-bun run vercel:deploy   # db:migrate + vercel --prod (safety-net re-run; migrations should already be applied — see Changing Schema)
+bun run vercel:build    # Generate migration files, then next build; does not apply migrations
+bun run vercel:deploy   # Apply migrations, then run `vercel --prod`
 ```
 
-Migrations are applied by the GitHub Actions workflow (`.github/workflows/apply-migrations.yml`) on every push to `master`, not during the Vercel build.
-
-### GitHub Secrets Required
-
-The following secrets must be configured in GitHub → Settings → Secrets and variables → Actions:
-
-| Secret                | Description                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DIRECT_DATABASE_URL` | Direct PostgreSQL connection string (Neon: no `-pooler` suffix). Used by `apply-migrations.yml` to run `drizzle-kit migrate` on `master` pushes. |
-| `DATABASE_URL`        | Pooled connection (Neon: `-pooler` suffix). Used by the running app. (Also in Vercel env vars)                                                   |
-
-Do **NOT** commit `.env` files to the repo.
+`vercel:deploy` uses `DIRECT_DATABASE_URL` when available and otherwise falls back to `DATABASE_URL`. Review the target database before running it. This repository does not contain a GitHub Actions migration workflow or any checked-in CI workflow; configure production migration application explicitly as part of the deployment process. Do **not** commit `.env` files.
 
 ## Changelog
 
-On every version bump commit required by the [workflow rules](#workflow), also update `CHANGELOG.md`:
-
-```bash
-# After bumping version in package.json, before committing:
-# Prepend a new section to CHANGELOG.md with the new version
-```
-
-Format follows [Keep a Changelog](https://keepachangelog.com/):
+Update `CHANGELOG.md` for release work and notable user-facing changes. The project follows [Keep a Changelog](https://keepachangelog.com/):
 
 ```markdown
-## [1.2.3] - 2026-07-20
-
-### Added
-- New feature X
+## [Unreleased]
 
 ### Changed
-- Improved Y behavior
+- Concise user-visible change
 
-### Fixed
-- Bug in Z (see TODO.md)
+## [1.12.0] - 2026-09-08
+
+### Added
+- Concise user-visible change
 ```
 
-- Version number must match `package.json`
-- Date should be the release date
-- Categories: `Added`, `Changed`, `Fixed`, `Deprecated`, `Removed`, `Security`
-- Keep entries concise and meaningful — one line per user-visible change
-- Reference issue/PR numbers when available
-- Add the changelog update to the same commit as the version bump, or as an immediate follow-up commit
+- Keep the versioned release number aligned with `package.json` when publishing a release.
+- Use the actual release date for a versioned section; use `[Unreleased]` for work not yet released.
+- Categories: `Added`, `Changed`, `Fixed`, `Deprecated`, `Removed`, `Security`.
+- Keep entries concise; reference issue/PR numbers when available.
+- A documentation-only change does not require a version bump.

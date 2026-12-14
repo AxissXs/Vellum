@@ -3,20 +3,20 @@
 > **Priority:** Medium
 > **Status:** Pending
 > **Estimated complexity:** Medium
-> **Depends on:** Feature flags system (for system seeding), Migration workflow (for runtime migrations)
+> **Depends on:** No code prerequisite for the setup work; feature flags are implemented, while safe runtime migration design remains open
 > **Blocks:** None
 
 ---
 
 ## Overview
 
-Vellum's current first-time setup (`/setup` page) only creates an admin user and a first team. It does not handle environment configuration, and there's no in-app update mechanism for users who install on shared hosting or environments without terminal access. This task improves the setup experience and builds a runtime update/migration flow that works without CLI.
+Vellum's current first-time setup (`/setup` page) creates the initial superadmin, first team, and “Getting Started” project. It does not handle environment configuration, and there is no in-app update mechanism for users who install on shared hosting or environments without terminal access. This task improves the setup experience and explores a safe runtime update/migration flow for those environments.
 
 ## Current State
 
 - `/setup` page: Creates initial superadmin + first team + first project. Only runs when `users` table is empty.
-- `bootstrap.ts`: Auto-seeds minimal demo data on the **first API call** (`ensureDemoData()`). Mixes demo data and system data.
-- `db:seed`: Full demo dataset (8 users, 30+ tasks) — manual, one-off.
+- `src/db/bootstrap.ts`: `ensureDemoData()` is called by the login route in development only. It seeds default feature flags and a small demo dataset when there are no users; it is not run on the first production API request.
+- `bun run db:seed`: Full demo dataset (8 users, 4 teams, 5 projects, 18 tasks) — manual, one-off, and destructive: it deletes all existing users, teams, projects, tasks, comments, team memberships, and activity logs before inserting the demo data.
 - No `.env` generation during setup.
 - No runtime migration path: if schema changes after deployment, users must run `db:migrate` manually.
 
@@ -48,8 +48,8 @@ Returns the current setup state of the app:
 {
   "initialized": true,
   "needsMigration": false,
-  "dbVersion": "0013",
-  "appVersion": "1.8.0",
+  "dbVersion": "0018_thin_ma_gnuci",
+  "appVersion": "1.12.0",
   "usersCount": 5
 }
 ```
@@ -72,7 +72,8 @@ Extends the existing `/api/setup` POST. Accepts additional optional fields:
   "generateEnv": true,
   "envVars": {
     "DATABASE_URL": "postgresql://...",
-    "NEXTAUTH_SECRET": "..."
+    "DIRECT_DATABASE_URL": "postgresql://...",
+    "NEXT_PUBLIC_APP_URL": "https://your-vellum-instance.example"
   }
 }
 ```
@@ -96,7 +97,7 @@ Response:
 }
 ```
 
-Uses `drizzle-kit` programmatic API (or spawns `npm run db:migrate` in a controlled way). Logs to `activity_logs`.
+Uses the Drizzle Kit migration API (or invokes `bun run db:migrate` in a controlled way). Any runtime migration feature must be superadmin-only, explicit, backed up, and logged to `activity_logs`.
 
 **Safety:** Only runs if `needsMigration` is true. Blocks concurrent runs with an in-memory lock.
 

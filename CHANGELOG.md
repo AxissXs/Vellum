@@ -4,10 +4,26 @@ All notable changes to Vellum will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+- In-repository stdio MCP server with task/project list and search tools plus task create/update/comment operations, backed by Vellum's Bearer-authenticated HTTP API.
+- Focused MCP tests using Node's built-in test runner, MCP in-memory transport, and mocked API responses.
+
+### Fixed
+- Project visibility lists ignore soft-deleted team memberships; task list/search routes exclude tasks whose parent project is soft-deleted.
+
+### Changed
+- Reassessed the standalone `@vellum/mcp-server` proposal; the MCP integration now runs from the Vellum repository and is not separately published.
+- Added verified local MCP setup and tool/access caveats to the agent guide; refined task workflow examples to avoid routes with known parent-access gaps.
+- Corrected setup, environment, database migration, deployment, and contributor workflow guidance.
+- Refreshed the source structure and API reference; clarified which endpoints accept Bearer tokens and that the OpenAPI/Postman artifacts cover a subset of routes.
+- Recorded the remaining API visibility follow-up for ID-based task/comment checks and the team-membership update activity-log gap; marked shipped implementation plans as historical.
+
 ## [1.12.0] - 2026-09-08
 
 ### Added
-- API visibility enforcement on all project and task endpoints (`src/lib/project-access.ts`)
+- Project/task visibility filters and `src/lib/project-access.ts` checks on selected endpoints; follow-up gaps were later found and are tracked in `TODO/api-access-audit.md`
 - Task and project search endpoints (`GET /api/tasks/search`, `GET /api/projects/search`)
 - Agent search endpoints (`GET /api/agent/tasks/search`, `GET /api/agent/projects/search`)
 - Full task CRUD for agent endpoints (create, update, delete)
@@ -17,9 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 - Single-project endpoints (`GET/PATCH/DELETE /api/projects/[id]`) now enforce full company/team/private visibility
 - Milestones routes check parent project access
-- Agent endpoints filter by project visibility
-- Agent comment endpoint rejects deleted tasks
-- Task routes join projects table and enforce visibility
+- Agent task/project list and search endpoints apply project-visibility filters; current gaps are tracked in `TODO/api-access-audit.md`
+- Agent comment endpoint rejects deleted tasks and checks parent-project access
+- Task create and ID-based update/delete handlers check parent-project access; list-filter gaps are tracked in `TODO/api-access-audit.md`
 - `withAuth`/`withRole` HOFs upgraded to generics for Next.js params type safety
 
 ### Changed

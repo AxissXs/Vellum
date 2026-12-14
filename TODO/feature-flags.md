@@ -1,18 +1,20 @@
 # Feature Flags System
 
 > **Priority:** High
-> **Status:** Pending
+> **Status:** Completed (September 2026; retained as a historical plan)
 > **Estimated complexity:** Large
 > **Depends on:** Nothing
-> **Blocks:** User last seen tracking (and any future toggleable feature)
+> **Blocks:** None
 
 ---
+
+> **Archive note:** The database-backed feature-flag system, superadmin controls, cache invalidation, and Phase 2 gates have shipped. The implementation plan and pre-implementation state below are historical; see [DONE.md](../DONE.md) and current source.
 
 ## Overview
 
 Add a database-backed feature flag system that lets superadmins enable or disable platform features from the dashboard. Every optional feature checks its flag before executing. This keeps Vellum simple by default, reduces unnecessary DB load, and lets admins customize which features are active.
 
-## Current State
+## Pre-implementation State (Historical)
 
 - No feature flag system exists
 - All features run unconditionally (Telegram, push notifications, activity snapshots, audit log snapshots, etc.)

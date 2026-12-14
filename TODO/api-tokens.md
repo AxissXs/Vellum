@@ -1,12 +1,14 @@
 # API Tokens
 
 > **Priority:** High
-> **Status:** Pending
+> **Status:** Completed (September 2026; retained as a historical plan)
 > **Estimated complexity:** Large
 > **Depends on:** Nothing
 > **Blocks:** Nothing
 
 ---
+
+> **Archive note:** API tokens, token CRUD, selected token-authenticated task/comment/agent endpoints, and the API documentation subset are implemented. The pre-implementation notes and acceptance checklist below are historical; see [DONE.md](../DONE.md) and current source for shipped behavior.
 
 ## Overview
 
@@ -14,7 +16,7 @@ Allow all authenticated users to create personal API tokens that grant the same 
 
 Provide comprehensive API documentation via OpenAPI/Swagger and exportable Postman collections so developers can quickly integrate with Vellum.
 
-## Current State
+## Pre-implementation State (Historical)
 
 - All API routes use session-based auth via `getSession()` (cookie: `tf_session`)
 - No token-based auth exists

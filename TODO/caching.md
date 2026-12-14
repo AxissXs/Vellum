@@ -3,14 +3,14 @@
 > **Priority:** Medium
 > **Status:** Pending
 > **Estimated complexity:** Medium
-> **Depends on:** Feature flags system (Phase 2 integration only; core cache works standalone)
+> **Depends on:** None (feature flags are implemented; they may optionally gate caching)
 > **Blocks:** None (reduces DB load across all other features)
 
 ---
 
 ## Overview
 
-Add a generic caching layer using Redis, supporting both Upstash serverless Redis and self-hosted/custom Redis (local development or private infrastructure). Cache heavily-used DB lookups, session data, and computed values to reduce PostgreSQL load and improve response times. The cache must be efficient, easy to use, and safely invalidatable. Once the feature flags system ships, caching itself must be toggleable by superadmins.
+Add a generic caching layer using Redis, supporting both Upstash serverless Redis and self-hosted/custom Redis (local development or private infrastructure). Cache heavily-used DB lookups, session data, and computed values to reduce PostgreSQL load and improve response times. The cache must be efficient, easy to use, and safely invalidatable. Feature flags are already implemented; if caching is optional, it can be toggleable by superadmins.
 
 ## Design Principles
 
@@ -19,7 +19,7 @@ Add a generic caching layer using Redis, supporting both Upstash serverless Redi
 3. **Safe invalidation** — Every cache key must have a predictable prefix. Mutating API routes must invalidate related keys after DB writes succeed.
 4. **Graceful degradation** — If Redis is down, cache silently fails, reads fall back to DB, writes continue without caching. Never hard-crash the app on Redis unavailability.
 5. **Tagged invalidation** — Support tagging keys (e.g., `"users"`, `"tasks"`, `"sessions"`) so bulk invalidation is possible: `cache.invalidateTag("users")` flushes all user-related keys.
-6. **Feature-flag ready** — After feature flags system exists, wrap all cache calls in `isFeatureEnabled("performance.caching")`. When disabled, `cache.wrap()` bypasses Redis and calls the compute function directly.
+6. **Feature-flag ready** — The feature-flag system already exists. If caching remains optional, add `performance.caching` to the default flag metadata before rollout and have `cache.wrap()` call the compute function directly when caching is disabled.
 7. **Never cache non-deterministic or security-sensitive data without expiration** — e.g., don't cache auth tokens; do cache user profiles with short TTL.
 
 ## Environment Variables
@@ -80,8 +80,13 @@ class VellumCache {
 
   async delete(key: string): Promise<void> {}
 
-  async wrap<T>(key: string, fn: () => Promise<T>, ttlSeconds?: number): Promise<T> {
-    // get → if miss → fn() → set → return
+  async wrap<T>(
+    key: string,
+    fn: () => Promise<T>,
+    ttlSeconds?: number,
+    options?: { tags?: string[] }
+  ): Promise<T> {
+    // get → if miss → fn() → set (and register optional tags) → return
   }
 
   async invalidateTag(tag: string): Promise<void> {
@@ -201,13 +206,13 @@ const session = await cache.wrap(
 | `AGENTS.md` | Document: "use `cache.wrap()` for repeated DB reads, invalidate on mutation" |
 | `STRUCTURE.md` | Add new files |
 
-## Feature Flag Integration (Phase 2)
+## Optional Feature-Flag Integration
 
-After `TODO/feature-flags.md` is shipped:
+Feature flags are implemented, but caching is not. If caching should be optional:
 
-1. Add default flag: `performance.caching` (default: `true`)
-2. In `getCache()`, check `isFeatureEnabled("performance.caching")`. If disabled, return a no-op driver.
-3. Mark caching task as partially done; add sub-task: "Gate caching behind feature flag once feature flags system exists".
+1. Add a default flag: `performance.caching` (choose and document its default before rollout).
+2. In `getCache()`, check `isFeatureEnabled("performance.caching")`. If disabled, bypass cache reads/writes and compute directly.
+3. Verify enabling/disabling the flag does not change the underlying data or make requests fail.
 
 ## Migration Strategy
 
@@ -219,7 +224,7 @@ After `TODO/feature-flags.md` is shipped:
 6. Roll out to project/task/user lookups
 7. Add superadmin flush endpoint
 8. Lint, typecheck, build → ship
-9. **After feature flags exist**: add flag gate, mark task complete
+9. If caching is optional, add and verify its feature-flag gate before rollout.
 
 ## Acceptance Criteria
 
@@ -231,4 +236,4 @@ After `TODO/feature-flags.md` is shipped:
 - [ ] Cache silently handles Redis disconnection (graceful degradation)
 - [ ] Superadmin can flush all cache or by tag via API
 - [ ] `bun run lint`, `bun run typecheck`, `bun run build` all pass
-- [ ] Phase 2: cache is gated by `performance.caching` feature flag (TBD after feature flags system)
+- [ ] If caching is optional, it is gated by the implemented feature-flag system.

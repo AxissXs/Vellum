@@ -10,17 +10,18 @@
 
 ## Overview
 
-Currently, the project is tightly coupled to Neon PostgreSQL (with `-pooler` and direct connection URLs). This works well but locks teams into one provider. This task removes that coupling so Vellum works with any standard PostgreSQL-compatible database — local Postgres, AWS RDS, Supabase, DigitalOcean Managed Postgres, or self-hosted instances.
+The runtime database code already uses the standard PostgreSQL `pg` driver and Drizzle's PostgreSQL adapter. Neon is the provider shown in some existing setup guidance, but Vellum does not use a Neon-only database client. This task is to verify and document compatibility with other PostgreSQL providers, identify any real connection/migration differences, and add configuration only where testing shows it is needed.
 
-The goal is: **as long as it's PostgreSQL, Vellum should work with zero code changes.** Only the connection string and optional pooling configuration differ.
+The goal is: **support standard PostgreSQL providers with no provider-specific application changes wherever possible.** Only connection strings, pooling, SSL, or operational procedures should differ.
 
-## Current State
+## Current State (reviewed 2026-12-14)
 
-- `DATABASE_URL` env var expects a pooled connection (Neon-specific `-pooler` suffix)
-- `DIRECT_DATABASE_URL` expects a direct connection (Neon-specific, no `-pooler`)
-- Drizzle config uses these env vars directly
-- Some migrations or queries may implicitly assume Neon-specific behavior
-- No documentation for non-Neon setups
+- `src/db/index.ts` creates a standard `pg.Pool` from `DATABASE_URL`; there is no Neon-specific pool package.
+- `DATABASE_URL` is not parsed or validated as a Neon URL by application code. `.env.example` uses a generic PostgreSQL runtime URL and notes that Neon direct migration URLs are usually non-pooler.
+- `DIRECT_DATABASE_URL` is optional for Drizzle Kit; `drizzle.config.ts` falls back to `DATABASE_URL`.
+- The pool has no `DATABASE_POOL_MAX` setting yet.
+- There is no checked-in provider compatibility matrix, connectivity-check command, or evidence of migrations tested across multiple providers.
+- No provider-specific SQL behavior has been identified yet; confirm with test runs before adding compatibility code.
 
 ## What Needs to Change
 
@@ -59,7 +60,7 @@ export default defineConfig({
 
 ### 3. Connection Pool (`src/db/index.ts`)
 
-The current Neon-specific pattern:
+The existing provider-neutral `pg.Pool` pattern:
 ```ts
 const pool = globalThis.__arenaNextJsPostgresqlPool ?? new Pool({ connectionString: process.env.DATABASE_URL });
 ```
@@ -118,7 +119,7 @@ Update `docs/INSTALL.md` (from `TODO/install-docs.md`) with database provider se
 | `.env.example` | Rename `DIRECT_DATABASE_URL` → `MIGRATE_DATABASE_URL`, add provider-agnostic examples, document `DATABASE_POOL_MAX` |
 | `drizzle.config.ts` | Use `MIGRATE_DATABASE_URL` with fallback to `DATABASE_URL` |
 | `src/db/index.ts` | Support `DATABASE_POOL_MAX` env var, document that any Postgres works |
-| `README.md` | Remove Neon-specific language, say "PostgreSQL (any provider)" |
+| `README.md` | Already states the app uses standard PostgreSQL; add provider-specific notes only after compatibility testing |
 | `docs/INSTALL.md` | Add database provider selection and per-provider connection notes |
 | `scripts/install.sh` | Add database provider prompt and generate appropriate connection strings |
 
