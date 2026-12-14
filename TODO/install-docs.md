@@ -23,31 +23,31 @@ We need:
 
 | Scenario | User | Stack | Guide Section |
 |----------|------|-------|---------------|
-| Local dev | Developer | Bun + Neon DB | Already covered in README |
+| Local dev | Developer | Bun + PostgreSQL (provider compatibility matrix still pending; Neon is one option) | Already covered in README |
 | Local production | Power user | Bun + Docker Postgres | New |
 | Server (Docker) | Sysadmin | Docker Compose | New |
 | Server (bare metal) | Sysadmin | Bun + systemd + Nginx | New |
-| Server (Vercel) | User | Vercel + Neon | Already covered, but needs refinement |
+| Server (Vercel) | User | Vercel + PostgreSQL | Deployment basics are in README; refine for install guide |
 
 ## Documentation Structure
 
 ### `docs/INSTALL.md`
 
-```
+````markdown
 # Installing Vellum
 
 ## Quick Start (Docker Compose)
-One-liner that spins up everything:
+One-liner that spins up everything (the public script host is **not selected yet**; do not publish a guessed URL):
 ```bash
-curl -fsSL https://vellum.dev/install.sh | bash
+# Add the release-hosted install command after its URL and script are published.
 ```
 
 ## Manual Installation
 
 ### Prerequisites
-- Node.js 20+ or Bun 1.2+
-- PostgreSQL 15+
-- (Optional) Redis 7+ for caching
+- Node.js 20.9+ and Bun for the repository's documented setup/scripts (confirm the minimum supported Bun release before publishing the guide)
+- PostgreSQL; `15+` is a proposed guide baseline, but verify the minimum against the migrations/provider matrix before publishing
+- Redis is not currently required or used by Vellum; mention it only if the planned caching layer is implemented.
 - (Optional) Nginx for reverse proxy
 
 ### Step 1: Database Setup
@@ -67,7 +67,7 @@ How to update to a new Vellum version
 
 ## Troubleshooting
 Common issues and solutions
-```
+````
 
 ## Quick Install Script
 
@@ -79,7 +79,7 @@ Interactive shell script that:
 2. Checks for prerequisites (Node/Bun, Git)
 3. Prompts for:
    - Deployment mode (Docker / bare metal)
-   - Database location (local Docker / external Postgres / Neon)
+   - Database location/provider (local Docker or external PostgreSQL; Neon is one possible provider)
    - Whether to install Nginx
    - Whether to set up SSL (Let's Encrypt)
    - Admin account details (seed setup)

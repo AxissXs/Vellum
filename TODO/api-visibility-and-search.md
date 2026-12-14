@@ -1,12 +1,14 @@
 # API Visibility Fixes + Search Endpoints
 
 > **Priority:** High
-> **Status:** Pending
+> **Status:** Completed (September 2026; retained as a historical plan)
 > **Estimated complexity:** Large
-> **Depends on:** `src/lib/project-visibility.ts` (exists)
+> **Depends on:** `src/lib/project-visibility.ts`
 > **Blocks:** Nothing
 
 ---
+
+> **Archive note:** The specific visibility fixes and task/project search endpoints listed here have shipped; this was not an exhaustive authorization audit. The pre-implementation gap descriptions and unchecked acceptance checklist below are historical, not open work; see [DONE.md](../DONE.md) and the current source for shipped behavior. List/search filters now ignore soft-deleted memberships and exclude tasks under soft-deleted projects; focused database-backed regression tests are still needed. The remaining ID-based task/comment gaps are tracked in [TODO/api-access-audit.md](api-access-audit.md). Check current route handlers before assuming every endpoint enforces project visibility.
 
 ## Overview
 

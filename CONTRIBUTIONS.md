@@ -1,99 +1,82 @@
 # Contributing to Vellum
 
-Thanks for your interest! Whether you're fixing a bug or adding a feature, this guide covers everything you need.
+Thanks for helping improve Vellum. This guide covers local setup, coding conventions, and review expectations.
 
 ## Quick Start
 
 ```bash
 git clone https://github.com/AxissXs/Vellum.git
-cd Vellum && bun install
+cd Vellum
+bun install
 cp .env.example .env
-# Add your DATABASE_URL and DIRECT_DATABASE_URL
-bun run db:migrate && bun run db:seed && bun run dev
+# Set DATABASE_URL; set DIRECT_DATABASE_URL if migrations need a separate connection.
+bun run db:migrate
+bun run dev
 ```
+
+For a disposable demo database, `bun run db:seed` loads the full demo dataset. **The seed script deletes all existing users, teams, projects, tasks, comments, team memberships, and activity logs before inserting demo data; never run it where you need to preserve data.** See [README.md](README.md) for demo accounts and configuration details.
 
 ## Workflow
 
-### 1. Find or Create an Issue
-- Check [TODO.md](TODO.md) for planned work and [DONE.md](DONE.md) for what's shipped
-- Search existing [issues](https://github.com/AxissXs/Vellum/issues) before creating new ones
-- Comment to claim an issue before starting work
+### 1. Find or create an issue
 
-### 2. Create a Branch
+- Check [TODO.md](TODO.md) for open work and [DONE.md](DONE.md) for shipped features.
+- Search existing [issues](https://github.com/AxissXs/Vellum/issues) before opening a new one.
+- For substantial work, discuss the approach before implementation.
+
+### 2. Work on a topic branch
+
+The repository currently uses `master` as its base branch. In a managed coding environment, keep using the branch provided to you; otherwise, create a topic branch from the repository's current default branch and open a pull request back to that branch. Do not assume a `dev` branch exists.
+
 ```bash
-git checkout -b type/description
-# feat/login-with-oauth  fix/auth-redirect  docs/api-errors
+git checkout -b docs/api-errors
 ```
 
-### 3. Make Your Changes
+### 3. Follow project conventions
 
-**Code conventions:**
-- **TypeScript**: strict mode, prefer `type` over `interface`, no `any`
-- **React/Next.js**: Server Components by default, `'use client'` only for interactivity, `@/` imports
-- **Database (Drizzle)**: edit `src/db/schema.ts`, run `bun run db:generate`, commit both files
-- **Tailwind**: utility classes, mobile-first, dark mode via `.dark` class
+- **TypeScript:** strict mode is enabled; prefer explicit types and avoid introducing `any`.
+- **React/Next.js:** Server Components by default; use `'use client'` only when browser interactivity is needed; use the `@/` alias.
+- **Database:** edit `src/db/schema.ts`, run `bun run db:generate`, and include the generated migration and metadata. Apply migrations only to a database you intend to update.
+- **Styling:** use Tailwind utilities and semantic theme tokens; dark mode is class-based via `.dark`.
+- **Activity/audit:** entity-changing API routes should write an activity log after a successful mutation. Authentication and session events may use the dedicated `user_sessions` history where appropriate.
+- **Optimistic UI:** follow the React Query snapshot → optimistic update → rollback on error → invalidate pattern. `src/hooks/useComments.ts` is a useful reference.
 
-**Naming:**
-| Type | Convention |
-|------|-----------|
-| Components | PascalCase (`KanbanBoard.tsx`) |
-| Functions | camelCase (`getSession`) |
-| Constants | UPPER_SNAKE_CASE |
-| Route files | kebab-case (`route.ts`) |
+### 4. Run local checks
 
-**Activity logging:** All mutating API routes must write to `activity_logs` after success.
-
-**Optimistic updates:** All mutations must use the full pattern (`onMutate` → `onError` rollback + toast → `onSuccess` → `onSettled` invalidate). See `src/hooks/useComments.ts` for the reference.
-
-### 4. Run Quality Checks
 ```bash
-bun run lint       # ESLint
-bun run typecheck  # tsc --noEmit
-bun run build      # production build
-```
-All three must pass before committing.
-
-### 5. Commit and Push
-```bash
-git add . && git commit -m "type(scope): description"
-# feat(kanban): add drag-and-drop task reordering
-# fix(auth): handle expired session cleanup on login
-# db: add project_milestones table
-git push origin your-branch-name
+bun run lint
+bun run typecheck
+bun run test:mcp   # focused MCP tests; not a full API/database/UI suite
+bun run build
 ```
 
-Commit types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `db`
+The MCP server is the only area with an automated test suite today. There is no checked-in CI workflow, so do not assume these commands run automatically on pull requests.
 
-### 6. Open a Pull Request
+### 5. Commit and submit a pull request
 
-- Link the related issue
-- Describe what changed and why
-- Include screenshots for UI changes
-- All quality checks must pass (CI runs `lint` → `typecheck` → `build`)
+Use conventional commit messages such as `docs(api): clarify token authentication` or `fix(auth): clear stale session cookies`. Common types include `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, and `db`.
 
-**PR requirements:**
-- [ ] Linked to an issue (required for bug fixes)
-- [ ] All checks pass
-- [ ] No merge conflicts
-- [ ] Documentation updated if needed
+In the pull request:
 
-## Review & Merge
+- Explain the change and its user impact.
+- Link a related issue when one exists.
+- Include screenshots for visual changes.
+- Note which local checks you ran.
+- Update documentation when behavior, configuration, routes, or project structure changes.
 
-1. Automated checks run on your PR
-2. A maintainer reviews and approves
-3. Maintainer squashes and merges to `dev`
-
-`master` branch is protected — all work goes through `dev` first.
+Version bumps and changelog entries belong to release work; ordinary feature branches do not need to bump the package version unless a maintainer requests it.
 
 ## Documentation
 
-Update these when your changes affect:
-- `README.md` — setup, features, or project info
-- `STRUCTURE.md` — file structure, API routes, component additions
-- `TODO.md` / `DONE.md` — task status
-- `AGENTS.md` — only if conventions or workflow change
+Update these files when relevant:
 
-## Questions?
+- `README.md` — setup, features, environment variables, deployment
+- `STRUCTURE.md` — source layout, schema, route inventory, data flow
+- `TODO.md` / `DONE.md` — pending and completed work
+- `AGENTS.md` — agent-specific conventions and workflows
+- `CHANGELOG.md` — release notes, including an `[Unreleased]` section when appropriate
+
+## Questions
 
 - [GitHub Discussions](https://github.com/AxissXs/Vellum/discussions)
 - Open an issue with the `question` label

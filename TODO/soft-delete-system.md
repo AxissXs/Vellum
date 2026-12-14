@@ -1,12 +1,14 @@
 # Soft Delete System
 
 > **Priority:** High
-> **Status:** Done
+> **Status:** Completed (July 2026; retained as a historical plan)
 > **Estimated complexity:** Large
 > **Depends on:** Nothing
-> **Blocks:** Audit Log — Enhanced Logs & Detail Modals
+> **Blocks:** Audit Log — Enhanced Logs & Detail Modals (completed)
 
 ---
+
+> **Archive note:** Soft-delete columns, normal-query filtering, trash listing, and restore support have shipped. The pre-implementation inventory and plan below are historical; see [DONE.md](../DONE.md) and current source.
 
 ## Overview
 
@@ -14,7 +16,7 @@ Replace all permanent database `DELETE` operations with soft deletes that preser
 
 This is a foundational prerequisite for the audit log improvements: if a task is deleted, the audit log must still be able to show the task title, link to it, and display its state at the time of deletion. Without soft delete, those references become dangling or broken.
 
-## Current State
+## Pre-implementation State (Historical)
 
 ### Database (no soft delete support)
 No table has `deletedAt` or `deletedBy` columns. All `DELETE` operations are permanent.

@@ -10,7 +10,7 @@ export async function getTeamVisibleProjectIds(userId: string): Promise<Set<stri
   const userTeamRows = await db
     .select({ teamId: teamMembers.teamId })
     .from(teamMembers)
-    .where(eq(teamMembers.userId, userId));
+    .where(and(eq(teamMembers.userId, userId), isNull(teamMembers.deletedAt)));
 
   if (userTeamRows.length === 0) return new Set();
 

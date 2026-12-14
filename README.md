@@ -1,195 +1,176 @@
-# Vellum (Vellum)
+# Vellum
 
-A modern team management platform with Kanban boards, task tracking, and real-time collaboration. Built with Next.js 15, PostgreSQL, and Drizzle ORM.
+A modern team management platform with Kanban boards, task tracking, project visibility controls, and real-time collaboration. Built with Next.js 16, React 19, PostgreSQL, and Drizzle ORM.
 
-## 🎯 Why Vellum?
+## Why Vellum?
 
-Most team management tools fall into the same traps: they're **expensive**, **bloated with features you never use**, or have **free tiers so limited** you hit paywalls for basic needs. Self-hosted alternatives often require a DevOps team just to keep running, and open-source options can be so complicated to develop or extend that you spend more time fighting the codebase than shipping work.
+Most team management tools are expensive, bloated, or difficult to self-host and extend. Vellum aims to be simple by default, powerful when needed, and straightforward to adapt to a team's workflow.
 
-Vellum was built to be different:
-- **Simple by default** — clean, intuitive interface that stays out of your way
-- **Powerful when you need it** — advanced features are there, but only when you want them
-- **Easy to extend** — well-documented codebase designed for fast iteration
-- **Truly open** — no artificial limits, no surprise paywalls
+## Our Story
 
-## 📖 Our Story
+Like many teams, we tried Jira, Trello, and a long list of alternatives. We eventually started Vellum to have a tool that was simple to run, customize, and extend. We open-sourced it so other teams can build on the same foundation.
 
-Like many teams, we tried everything: Jira, Trello, and a long list of others. We even settled on Vikunja for a while — it was simple and great for its use case. But eventually we found ourselves duct-taping multiple tools together, struggling with self-hosting costs, and hitting walls whenever we needed to customize or add features.
+## Name & Meaning
 
-We needed something **simple yet powerful**, **robust yet customizable**, something we could extend without a PhD in the codebase. So we started Vellum — using AI agents to ship fast for our own team.
+Vellum is prepared animal skin or membrane historically used as a durable writing material. The name reflects the project's goal: provide a clear, reliable foundation for organizing and shipping work.
 
-Then we realized: *we're not the only ones facing this*. Whether you're a small team, a growing startup, or part of a larger community, you might need the same thing. So we open-sourced it.
+## Roadmap
 
-Vellum grows every day with new features, but we stay committed to the original vision: **keep it simple and straightforward**. Features shouldn't get in your way unless you need them — and when you do, they're right there, easy to find and use.
+See [TODO.md](TODO.md) for open work and [DONE.md](DONE.md) for shipped features. Detailed plans for active work live in `TODO/`; completed plans are marked as historical.
 
-## 📜 Name & Meaning
+## Features
 
-**Vellum** is prepared animal skin or membrane, historically used as a premium writing material — smooth, durable, and designed to last. We chose the name because it reflects what we believe about great team workflows: they should be **clear**, **organized**, and **timeless**.
+- **Kanban boards** — Drag-and-drop task management across projects
+- **Projects and teams** — Company-, team-, and private-visibility projects
+- **Task management** — Status, priority, assignee, due date, comments, and soft delete
+- **Roles** — Superadmin, admin, and member (dynamic roles and granular permissions are planned)
+- **Audit and recovery** — Activity history, audit snapshots, CSV export, and a superadmin trash/restore view
+- **Dashboard** — Project and task counts plus completion metrics
+- **Notifications** — In-app, browser push, and optional Telegram notifications
+- **Realtime updates** — Pusher-based task and comment updates
+- **Agent integration** — Personal API tokens, task/project endpoints, and an in-repository stdio MCP server (not separately published)
 
-Just as vellum was the foundation for manuscripts, scrolls, and codices that preserved knowledge for centuries, Vellum aims to be the reliable foundation for how teams organize and ship their work.
+## Tech Stack
 
-_Read more about the historical material on [Wikipedia](https://en.wikipedia.org/wiki/Vellum)._
+| Category | Technology |
+| --- | --- |
+| Framework | Next.js 16 App Router, React 19 |
+| Database | PostgreSQL with Drizzle ORM 0.45 |
+| Authentication | Custom session cookies with bcryptjs; optional Bearer API tokens on selected endpoints |
+| Realtime | Pusher Channels |
+| Styling | Tailwind CSS 4 |
+| Language | TypeScript 5.9 (strict mode) |
+| Package manager | Bun (`bun.lock` is the primary lockfile) |
 
-## 🗺️ Roadmap
+The database layer uses the standard PostgreSQL `pg` driver. Neon is one supported deployment option; the code does not use a Neon-only database client.
 
-Vellum is actively developed. See [TODO.md](TODO.md) for planned features and upcoming improvements, and [DONE.md](DONE.md) for what's already shipped.
-
-## 🌟 Features
-
-- **Kanban Boards** - Visual project management with drag-and-drop tasks
-- **Role-based Access** - Superadmin, Admin, and Member roles
-- **Teams & Projects** - Organize work with teams and projects
-- **Task Management** - Priorities, statuses, assignees, due dates, comments
-- **Activity Logging** - Full audit trail of all actions
-- **Dashboard Analytics** - Velocity, completion rates, workload insights
-- **Real-time Ready** - Architecture supports WebSocket/SSE integration
-
-## 🛠 Tech Stack
-
-| Category        | Technology                                   |
-| --------------- | -------------------------------------------- |
-| Framework       | Next.js 16 (App Router, React 19, Turbopack) |
-| Database        | PostgreSQL (Neon) with Drizzle ORM 0.45      |
-| Auth            | Custom session-based with bcryptjs           |
-| Styling         | Tailwind CSS 4                               |
-| Language        | TypeScript 5.9                               |
-| Package Manager | bun (bun.lock present)                       |
-
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
-- Node.js 20+
-- PostgreSQL database (local or Neon)
-- bun
+- Node.js 20.9 or newer, plus Bun for the documented scripts
+- A PostgreSQL database
 
-### Installation
+### Install and configure
 
 ```bash
-# Clone and install
 git clone <repo-url>
 cd Vellum
 bun install
-
-# Configure environment
 cp .env.example .env
-# Edit .env with your DATABASE_URL and DIRECT_DATABASE_URL
-
-# Database setup
-bun run db:generate  # Generate migrations from schema
-bun run db:migrate   # Apply migrations
-bun run db:seed      # Seed demo data (optional)
-
-# Development
-bun run dev          # Start dev server at http://localhost:3000
+# Set DATABASE_URL. Set DIRECT_DATABASE_URL for migrations if you use a
+# separate direct connection; otherwise it falls back to DATABASE_URL.
 ```
 
-### Demo Accounts (after seeding)
+Apply the committed migrations, then start the development server:
 
-| Role       | Email                                                                                        | Password    |
-| ---------- | -------------------------------------------------------------------------------------------- | ----------- |
-| Superadmin | alex@vellum.app                                                                              | password123 |
-| Admin      | sarah@vellum.app / lisa@vellum.app                                                           | password123 |
-| Member     | marcus@vellum.app / emily@vellum.app / david@vellum.app / james@vellum.app / anna@vellum.app | password123 |
-
-## 📁 Project Structure
-
-```
-Vellum/
-├── src/
-│   ├── app/              # Next.js App Router
-│   │   ├── api/          # API routes
-│   │   ├── dashboard/    # Protected dashboard pages
-│   │   ├── login/        # Login page
-│   │   └── page.tsx      # Home (redirects)
-│   ├── components/       # React components
-│   ├── db/               # Database layer
-│   │   ├── schema.ts     # Drizzle schema
-│   │   ├── seed.ts       # Full demo data
-│   │   └── bootstrap.ts  # Auto-seed on first request
-│   └── lib/              # Utilities (auth, api)
-├── drizzle/              # Migrations (committed)
-├── drizzle.config.ts     # Drizzle Kit config
-└── package.json
+```bash
+bun run db:migrate
+bun run dev
 ```
 
-See [STRUCTURE.md](STRUCTURE.md) for detailed file breakdown.
+On a fresh development database, the development login route bootstraps a small demo dataset. Alternatively, use the `/setup` page to create the initial superadmin and team.
 
-## 🤖 AI-Assisted Development
+### Optional full demo seed
 
-This project is **primarily developed by AI agents** with human review and oversight.
+`bun run db:seed` creates the full demo dataset, including the accounts below. **It deletes all existing users, teams, projects, tasks, comments, team memberships, and activity logs before inserting demo data. Use it only on a disposable database; never run it where you need to preserve data.**
 
-### How It Works
+| Role | Email | Password |
+| --- | --- | --- |
+| Superadmin | `alex@vellum.app` | `password123` |
+| Admin | `sarah@vellum.app`, `lisa@vellum.app` | `password123` |
+| Member | `marcus@vellum.app`, `emily@vellum.app`, `david@vellum.app`, `james@vellum.app`, `anna@vellum.app` | `password123` |
 
-1. **AI Agents** implement features, fix bugs, write tests, and create documentation
-2. **Humans** review PRs, approve architectural decisions, and merge
-3. **Documentation** (AGENTS.md, STRUCTURE.md, TODO.md) guides agents
+## Project Structure
 
-### For AI Agents
+```text
+src/
+├── app/              # App Router pages, layouts, API routes, and in-app API guides
+├── components/       # Shared UI components
+├── db/               # Drizzle client, schema, demo seed, development bootstrap
+├── hooks/             # React Query mutations and realtime/notification hooks
+├── lib/               # Auth, visibility, audit, API, Pusher, push, Telegram utilities
+├── mcp/               # In-repository MCP tools and token-authenticated HTTP client
+└── providers/         # React Query and theme providers
 
-Start with [AGENTS.md](AGENTS.md) - it contains:
+drizzle/               # Committed PostgreSQL migrations and Drizzle metadata
+public/sw.js            # Web Push service worker
+scripts/                # Repository scripts
+```
 
-- Project overview and tech stack
-- Key commands and workflows
-- Code conventions and patterns
-- Database and API references
-- Commit message format
-- Task execution workflow
+See [STRUCTURE.md](STRUCTURE.md) for the current route inventory, schema overview, and data flow.
 
-### For Human Contributors
+## API and Agent Guides
 
-See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for:
+- In-app API overview: `/docs/api`
+- In-app agent integration guide: `/docs/agents`
+- OpenAPI 3.0.3 subset: `GET /api/docs`
+- Postman collection subset: `GET /api/docs/postman`
 
-- How to submit issues and PRs
-- Code review process
-- Development setup
-- Testing requirements
+The OpenAPI spec documents selected task, project, agent, and token operations. The Postman collection includes selected task and agent requests plus session-cookie token-management examples; neither artifact is a complete description of every application route. Bearer tokens are accepted only by endpoints that explicitly support them. A local stdio MCP server is included in this repository; it is not a separately published npm package. See `/docs/agents` for a client launch configuration that keeps package-manager output off the stdio protocol, plus its tool scope and access caveats.
 
-## 📝 Available Scripts
+## Development
+
+Read [AGENTS.md](AGENTS.md) for project conventions and [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for the contribution workflow. A focused MCP test command is available; broader application test coverage and a checked-in CI workflow are not yet configured.
+
+### Available scripts
 
 ```bash
 # Development
-bun run dev              # Start dev server (Turbopack)
+bun run dev
 
 # Database
-bun run db:generate      # Generate migrations
-bun run db:migrate       # Apply migrations
-bun run db:push          # Push schema directly (no migration files)
+bun run db:generate      # Generate a migration from schema changes
+bun run db:migrate       # Apply committed migrations to the configured database
+bun run db:push          # Push schema directly (no migration files; local use)
 bun run db:studio        # Open Drizzle Studio
-bun run db:seed          # Seed full demo data
+bun run db:seed          # Destructive full demo seed; disposable DB only
 
 # Quality
-bun run lint             # ESLint
-bun run typecheck        # TypeScript check
-bun run build            # Production build
+bun run lint
+bun run typecheck
+bun run test:mcp       # MCP tools/client tests; not a full API/UI test suite
+bun run build
 
-# Deploy
-bun run vercel:build     # Build with migration generation
-bun run vercel:deploy    # Migrate + deploy to Vercel
+# Local MCP server script (MCP client config should launch Node + the local tsx CLI directly)
+bun run mcp
+
+# Vercel helpers
+bun run vercel:build     # Generate migrations, then run next build; does not apply migrations
+bun run vercel:deploy    # Run db:migrate, then `vercel --prod`
 ```
 
-## 🌐 Deployment (Vercel)
+Use `db:migrate` only against a database you intend to update. There is no migration GitHub Actions workflow in this repository; production migration application must be part of the deployment process configured by the operator.
 
-1. Push to GitHub
-2. Import in Vercel
-3. Add environment variables:
-   - `DATABASE_URL` - Pooled connection string
-   - `DIRECT_DATABASE_URL` - Direct connection string
-4. Deploy (uses `vercel:build` script)
+## Deployment (Vercel)
 
-Migrations run automatically during build via `vercel:build`.
+1. Import the repository in Vercel and configure the environment variables required by the features you enable.
+2. Set `DATABASE_URL` for runtime access. Set `DIRECT_DATABASE_URL` for migrations when the runtime URL is pooled; Drizzle falls back to `DATABASE_URL` if it is omitted.
+3. Apply migrations to the production database before deploying, using an approved release step (or `bun run vercel:deploy` from an environment with the Vercel CLI and correct database credentials).
+4. If you configure Vercel to use `bun run vercel:build`, note that it generates migration files and builds the app; it does **not** apply migrations.
 
-## 📄 License
+### Environment variables
 
-MIT License - see [LICENSE](LICENSE) for details.
+| Variable(s) | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection used by the app |
+| `DIRECT_DATABASE_URL` | Optional direct connection used by Drizzle migrations; falls back to `DATABASE_URL` |
+| `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`, `NEXT_PUBLIC_PUSHER_KEY`, `NEXT_PUBLIC_PUSHER_CLUSTER` | Pusher server/client configuration for realtime updates |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push configuration |
+| `NEXT_PUBLIC_APP_URL` | Public app URL used when configuring Telegram webhooks (Vercel can also provide `VERCEL_URL`) |
+| `NEXT_PUBLIC_APP_VERSION` | Optional client-displayed version; keep it aligned with `package.json` |
 
-## 🤝 Contributing
+Telegram bot settings and the bot token are configured in the superadmin UI and stored in the database, not in `.env`.
 
-We welcome contributions! See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for guidelines.
+## License
 
-### Quick Links
+MIT License — see [LICENSE](LICENSE).
 
-- [Report a Bug](https://github.com/AxissXs/Vellum/issues/new?template=bug_report.md)
-- [Request a Feature](https://github.com/AxissXs/Vellum/issues/new?template=feature_request.md)
-- [View TODO](TODO.md) - Planned improvements and features
-- [Agent Instructions](AGENTS.md) - For AI contributors
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for setup and workflow details.
+
+- [Report a bug](https://github.com/AxissXs/Vellum/issues/new)
+- [Request a feature](https://github.com/AxissXs/Vellum/issues/new)
+- [Open roadmap](TODO.md)
+- [Agent instructions](AGENTS.md)

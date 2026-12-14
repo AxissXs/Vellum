@@ -1,13 +1,15 @@
 # Telegram Bot Integration — Full Plan
 
 > **Priority:** High
-> **Status:** Done
+> **Status:** Completed (July 2026; retained as a historical plan)
+
+> **Archive note:** Telegram linking, notification delivery, webhook handling, topic/channel settings, and admin controls have shipped. The pre-implementation notes below are historical; in particular, supergroup/channel broadcasts are dispatched separately from per-user `sendNotification()` calls. See [DONE.md](../DONE.md) and current source.
 
 ## Overview
 
 Platform-wide Telegram bot for notifications. Superadmins configure a single bot token. Users bind their Telegram account via a pairing code. Notifications are sent per user preferences (push / email / in-app / telegram). The bot also posts typed notifications to a configured Telegram supergroup (with topics) and can broadcast to channels.
 
-## Current State
+## Pre-implementation State (Historical)
 
 - `notificationPreferences` table already has `pushEnabled`, `inAppEnabled`, `emailEnabled`, `telegramEnabled` columns.
 - `notificationEventTypeEnum` exists with 6 event types.

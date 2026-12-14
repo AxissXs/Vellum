@@ -3,7 +3,7 @@
 > **Priority:** Low (long-term)
 > **Status:** Pending
 > **Estimated complexity:** Very Large
-> **Depends on:** API tokens (`TODO/api-tokens.md`)
+> **Depends on:** Existing personal API tokens are available; a connected-app/OAuth flow and time-entry API are not implemented
 > **Blocks:** None
 
 ---
@@ -116,7 +116,7 @@ vscode-vellum/
 
 Before building the extension, the main app needs:
 
-1. **API tokens system** (`TODO/api-tokens.md`) — Users create scoped tokens for the extension
+1. **Token integration design** — Personal API tokens already exist in Settings → API Tokens, but they are user-bound and do not have per-token scopes or connected-app metadata. Decide whether the extension can use them directly or needs dedicated credentials.
 2. **Connected apps management** — New section in user settings:
    - Shows connected apps (VSCode Extension, future integrations)
    - Revoke button per app
@@ -181,7 +181,7 @@ export const connectedApps = pgTable("connected_apps", {
 - [ ] Desktop notifications for milestones
 
 ### Main App Prerequisites
-- [ ] API tokens system shipped (`TODO/api-tokens.md`)
+- [x] Personal API tokens implemented (`DONE.md`); validate required endpoint coverage and decide whether dedicated scopes are needed
 - [ ] `connectedApps` table exists
 - [ ] Settings page has "Connected Apps" section with revoke
 - [ ] `POST /api/time-entries` or equivalent API exists
@@ -189,7 +189,7 @@ export const connectedApps = pgTable("connected_apps", {
 ## Notes
 
 - This task is a **placeholder/reminder** — the extension should be a separate repository (`AxissXs/vscode-vellum`)
-- The extension repo can be created once API tokens are available
+- The extension repository can be created after the missing time-entry and connected-app/auth requirements are decided; personal API tokens are already available for selected task/comment/agent operations
 - Idle detection algorithm must be fair — don't penalize thinking time, reading docs, or reviewing code
 - Consider local-first storage: if offline, queue time entries and sync when connection returns
 - The extension icon should match Vellum branding

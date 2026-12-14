@@ -1,12 +1,14 @@
 # Audit Log — Enhanced Logs & Detail Modals
 
 > **Priority:** High
-> **Status:** Done
+> **Status:** Completed (July 2026; retained as a historical plan)
 > **Estimated complexity:** Large
-> **Depends on:** Soft Delete System
-> **Blocked by:** Soft Delete System (must have soft-deleted entities linkable)
+> **Depends on:** Soft Delete System (completed)
+> **Blocked by:** None
 
 ---
+
+> **Archive note:** The audit tags/severity, IP parsing, snapshots, detail view, filters, and CSV export described here have shipped. The original state and plan below are historical; see [DONE.md](../DONE.md) and current source. Audit coverage follow-ups remain in [TODO.md](../TODO.md).
 
 ## Overview
 
@@ -14,7 +16,7 @@ Completely revamp the superadmin audit log tab to fix IP address unreliability, 
 
 The audit log is the primary security and compliance tool for superadmins. It must be accurate, complete, and navigable.
 
-## Current State
+## Pre-implementation State (Historical)
 
 ### Existing Audit Log
 - **Table:** `activity_logs` (`src/db/schema.ts:180-191`)

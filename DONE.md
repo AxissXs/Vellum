@@ -1,6 +1,6 @@
 # DONE - Completed Vellum Features
 
-This document tracks features and tasks that have been fully implemented, tested, and merged into the project. For upcoming work, see [TODO.md](TODO.md).
+This document tracks features and tasks that have shipped. A focused `node:test` suite covers the MCP server; broader API, database, and UI test coverage remains open in [TODO.md](TODO.md).
 
 ---
 
@@ -24,11 +24,22 @@ This document tracks features and tasks that have been fully implemented, tested
 - **Visibility helpers** — `src/lib/project-access.ts` with `canAccessProject()`, `getAccessibleProject()` for single-project access checks
 - **Fixed single-project endpoints** — `GET/PATCH/DELETE /api/projects/[id]` now enforces full company/team/private visibility (was only checking `private`)
 - **Fixed milestones** — `GET/POST /api/projects/[id]/milestones` checks parent project access
-- **Fixed agent endpoints** — `GET /api/agent/projects` and `GET /api/agent/tasks` now filter by project visibility
+- **Agent list endpoints** — `GET /api/agent/projects` and `GET /api/agent/tasks` use project-visibility filters; active team memberships are used and task results exclude soft-deleted parent projects
 - **Fixed agent comments** — `POST /api/agent/tasks/[id]/comment` rejects deleted tasks + checks project access
-- **Fixed task routes** — `GET/PATCH/DELETE /api/tasks` and `/api/tasks/[id]` join projects table and enforce visibility
-- **Search** — `GET /api/tasks/search?q=...` and `GET /api/projects/search?q=...` with visibility-filtered ILIKE search
+- **Task write routes** — `POST /api/tasks`, `POST /api/agent/tasks`, and `PATCH/DELETE /api/tasks/[id]` plus `PATCH/DELETE /api/agent/tasks/[id]` check parent-project access. Task list endpoints use shared visibility filters; the remaining ID-based claim/status access gaps are noted below.
+- **Search** — `GET /api/tasks/search?q=...` and `GET /api/projects/search?q=...` use the shared visibility filter for ILIKE search
+- **Current audit note** — List filters now ignore soft-deleted team memberships and tasks under soft-deleted parent projects; ID-based claim/status and general comment checks remain under review in `TODO/api-access-audit.md`.
 - **HOF upgrade** — `withAuth`/`withRole` now use generics to preserve Next.js route params type safety
+
+### In-Repository MCP Server (December 2026)
+> Added a local stdio MCP server that wraps Vellum's token-authenticated HTTP API; no separately published package is required.
+
+- **Transport** — Local `stdio` launched by Node/tsx; no network listener and no direct database access (the repository script is for convenience; client config launches directly to keep stdout protocol-clean)
+- **Tools** — `list_tasks`, `search_tasks`, `create_task`, `update_task`, `add_task_comment`, `list_projects`, and `search_projects`
+- **Scope** — Excludes `get_task`/`get_project` (no ID-based GET API), claim/status (known parent-access gap), and delete/general-comment operations
+- **Security** — HTTPS required for remote instances; sends a user-bound Bearer token only to `/api/agent/*`; errors do not forward API bodies or token values
+- **Tests** — `npm run test:mcp` exercises tools through the MCP SDK's in-memory transport and mocks HTTP responses
+- **Roadmap** — The standalone `@vellum/mcp-server` proposal is retired; reconsider separate distribution only if a concrete install/distribution need emerges
 
 ---
 
@@ -240,6 +251,22 @@ This document tracks features and tasks that have been fully implemented, tested
 - Recent activity timeline: action type, entity, severity dot, details, IP
 - API: `GET /api/super-admin/users/[id]` returns user profile, sessions, and activity
 
+### Team Management UI (July 2026)
+> Team directory and membership management for administrators.
+
+- Admins and superadmins can create/edit teams; only superadmins can delete a team.
+- Authorized managers can add existing Vellum users with a team role, allocation, and responsibilities, or remove them.
+- Existing membership details are displayed but are not editable in the UI after creation.
+- Team lead, member-count, and average-allocation summaries are shown.
+- Email invitations are not included; members must already exist as Vellum users.
+
+### User Last-Seen Tracking (July 2026)
+> Throttled user activity tracking with superadmin visibility and a feature-flag gate.
+
+- `users.lastSeenAt` and `users.lastSeenIp` are updated by `src/lib/last-seen.ts`, at most once per minute per user per process.
+- Tracking is skipped during impersonation and gated by `tracking.lastSeen`.
+- Superadmin user list and detail views show last-seen information.
+
 ---
 
 ## Documentation
@@ -258,7 +285,7 @@ This document tracks features and tasks that have been fully implemented, tested
 - Reduced from 250 to ~100 lines
 - Removed AGENTS.md dependency for humans
 - Added critical conventions inline (activity logging, optimistic updates)
-- Made `dev` branch target explicit
+- Updated the contribution guide with the current `master`-based workflow, local quality checks, and database safety notes
 - All relevant conventions now human-facing
 ---
 
@@ -272,7 +299,7 @@ This document tracks features and tasks that have been fully implemented, tested
 | Pusher over raw WebSockets | Managed infra, simpler scaling | ✅ Applied |
 | Bun over npm/pnpm | Faster install, native TS support | ✅ Applied |
 | React Query + optimistic updates | Fast UI, easy rollback on error | ✅ Applied |
-| Activity logging on every mutation | Full audit trail, analytics ready | ✅ Applied |
+| Activity logging for tracked entity mutations | Audit history, snapshots, and export; some legacy mutation routes still need coverage review | Implemented with follow-up in TODO.md |
 | Soft deletes over permanent DELETE | Preserves audit trail, recoverable data | ✅ Applied |
 
 ---
@@ -452,8 +479,7 @@ Resolved duplicate, missing, and incorrect notifications across the platform.
 - **Tab**: Added "Feature Flags" tab to `SuperAdminClient.tsx`
 - **Last-seen gating**: `last-seen.ts` now checks `isFeatureEnabled("tracking.lastSeen")` before writing; gate TODO removed from `auth.ts`
 
-**Phase 2 — Partial (lastSeen only)**: Last seen tracking is now gated behind the `tracking.lastSeen` flag. Remaining Phase 2 items (
-Telegram, push, snapshots, audit) deferred to follow-up work.
+**Phase 2 — Completed (September 2026)**: Telegram, push, activity snapshots, audit logging, last-seen tracking, and realtime broadcasts are gated by their respective flags. See “Feature Flags Phase 2 — Gating” below.
 
 **Files changed:**
 - `src/db/schema.ts` — added `featureFlags` table
@@ -474,7 +500,7 @@ Telegram, push, snapshots, audit) deferred to follow-up work.
 
 **Infrastructure**
 - **CSS**: `@custom-variant dark (&:where(.dark, .dark *))` in `globals.css` drives Tailwind v4's dark mode via class strategy
-- **Semantic tokens**: `--slate-*` variables swap automatically between light and dark modes; existing `bg-slate-950`, `text-slate-400`, etc. now render correctly in both themes without manual replacements
+- **Semantic tokens**: surface, text, border, and overlay tokens change with the selected theme. The custom `--slate-*` scale stays the same across themes; new theme-sensitive UI should use semantic tokens.
 - **Custom tokens**: `--surface-page`, `--surface-card`, `--text-primary`, `--text-muted`, `--border-default`, `--overlay-hover`, `--overlay-active`, `--status-danger-bg`, etc. for theme-aware components
 - **Anti-FOUC script**: Inline `<script>` in `layout.tsx` reads `localStorage` before hydration and applies `.dark` class to `<html>` instantly
 - **Color scheme**: `color-scheme` CSS property set per-theme so native controls (scrollbars, inputs, selects) respect the active theme
@@ -518,6 +544,7 @@ Telegram, push, snapshots, audit) deferred to follow-up work.
 - **Detail page** — returns 404 for non-owners accessing private projects
 - **Global kanban** — excludes tasks from inaccessible projects
 - **Stats** — only counts visible projects
+- **Current audit note** — The shared team-visibility helper still includes soft-deleted memberships; current API list/search and task-parent gaps are tracked in `TODO/api-access-audit.md`.
 
 ### Self-Service Password Change (August 2026)
 > Users can change their own password from the Settings page.
@@ -535,18 +562,18 @@ Telegram, push, snapshots, audit) deferred to follow-up work.
 - **Edit project form** — updated to use `TeamMultiSelect`
 
 ### API Tokens & Agent Endpoints (September 2026)
-> Per-user API token auth, agent-optimized endpoints, activity attribution, OpenAPI docs, and comprehensive documentation.
+> Per-user API token auth, selected token-authenticated task/comment/agent endpoints, activity attribution, and developer documentation. The published OpenAPI and Postman artifacts describe a subset of the application API, not every route.
 
 - **DB**: Added `api_tokens` table (`userId`, `name`, `tokenHash`, `prefix`, `lastUsedAt`, `expiresAt`, `createdAt`) and `actorType` column to `activity_logs`
 - **Auth**: `src/lib/api-auth.ts` — `getTokenUser()` validates Bearer tokens via prefix lookup + bcrypt verify, throttled `lastUsedAt` update
 - **Auth integration**: `getSession()` updated to accept optional `req` and fall back to Bearer token auth; new `getSessionWithAuthMethod()` returns auth method
 - **Token CRUD**: `GET/POST /api/tokens`, `DELETE /api/tokens/[id]` — create named tokens with optional expiry, show full token once, revoke
-- **Agent endpoints**: `GET/POST /api/agent/tasks`, `POST /api/agent/tasks/[id]/claim`, `POST /api/agent/tasks/[id]/status`, `POST /api/agent/tasks/[id]/comment`, `GET /api/agent/projects`
-- **Activity attribution**: All task/comment routes pass `actorType: "user" | "agent"` to `writeActivityLog()` based on auth method
-- **OpenAPI**: `src/lib/openapi.ts` — full OpenAPI 3.0 spec covering all endpoints, served at `GET /api/docs`
-- **Postman**: `src/lib/postman.ts` — Postman Collection v2.1 with pre-configured auth, served at `GET /api/docs/postman`
-- **API docs page**: `/docs/api` — human-friendly API reference with authentication guide, endpoint reference, error codes
-- **Agent docs page**: `/docs/agents` — integration guide with workflow examples, configuration for opencode/Cursor, error handling
+- **Agent endpoints**: task list/create/search/update/delete, claim/status/comment actions, and project list/search are available under `/api/agent/*`
+- **Activity attribution**: Token-enabled task/comment mutation routes set `actorType: "agent"`; cookie-authenticated mutations set `actorType: "user"`
+- **OpenAPI**: `src/lib/openapi.ts` — OpenAPI 3.0.3 spec for selected task, project, agent, and token endpoints at `GET /api/docs`; bearer support is endpoint-specific
+- **Postman**: `src/lib/postman.ts` — Postman Collection v2.1.0 examples for task/agent requests plus a cookie-login flow for session-only token management at `GET /api/docs/postman`
+- **API docs page**: `/docs/api` — overview of selected integration endpoints, authentication notes, and machine-readable spec links
+- **Agent docs page**: `/docs/agents` — REST and in-repository MCP setup, endpoint/tool scope, workflow examples, and access caveats
 - **UI**: `ApiTokensSection` in Settings — create, list, revoke tokens with reveal-once alert
 - **Audit UI**: Agent badge displayed on activity log entries with `actorType: "agent"` in both list and detail views
 - **Migration**: `drizzle/0016_api_tokens.sql`
@@ -577,4 +604,4 @@ Telegram, push, snapshots, audit) deferred to follow-up work.
 
 ---
 
-*Last updated: September 2026*
+*Last reviewed: December 14, 2026*
